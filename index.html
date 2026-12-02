@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cek Dulu Sebelum Share</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: satu kolom berurutan, karena urutannya memang alur kerja: tempel pesan, baca ciri, cek fakta, putuskan. Hasil uji dan rubrik di bawah. */
+:root {
+  --bg: #f4f4fb;
+  --surface: #ffffff;
+  --ink: #1b1d3a;
+  --muted: #565a78;
+  --line: #dadcee;
+  --accent: #3b3fb4;
+  --accent-ink: #ffffff;
+  --accent-soft: #e7e8fb;
+  --bubble: #eceefe;
+  --hl: #ffe27a;
+  --ok: #17703f; --ok-bg: #e0f3e8;
+  --warn: #8a5600; --warn-bg: #fff0cc;
+  --bad: #a8231b; --bad-bg: #fde6e3;
+  --font-display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --base: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1022; --surface: #181a35; --ink: #ecedfa; --muted: #a6a9c9; --line: #2c2f54;
+    --accent: #9296ff; --accent-ink: #0d0e2a; --accent-soft: #272a5c; --bubble: #22254d; --hl: #7a6410;
+    --ok: #62d69b; --ok-bg: #123324; --warn: #f2bd52; --warn-bg: #3a2d0e; --bad: #ff8f85; --bad-bg: #3e1b1a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1022; --surface: #181a35; --ink: #ecedfa; --muted: #a6a9c9; --line: #2c2f54;
+  --accent: #9296ff; --accent-ink: #0d0e2a; --accent-soft: #272a5c; --bubble: #22254d; --hl: #7a6410;
+  --ok: #62d69b; --ok-bg: #123324; --warn: #f2bd52; --warn-bg: #3a2d0e; --bad: #ff8f85; --bad-bg: #3e1b1a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: var(--base); line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 56px;
+}
+body.big { --base: 19px; }
+.wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 20px; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; line-height: 1.2; text-wrap: balance; }
+p { margin: 0; }
+button { font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.top { display: flex; flex-wrap: wrap; gap: 12px 20px; justify-content: space-between; align-items: end; }
+.top h1 { font-size: 2.1em; letter-spacing: -0.02em; }
+.top p { color: var(--muted); margin-top: 6px; max-width: 50ch; }
+.btn { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 9px 16px; font-weight: 600; min-height: 44px; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.quiet { border-color: transparent; background: transparent; color: var(--muted); text-decoration: underline; }
+.btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 14px; min-width: 0; }
+.step { display: flex; align-items: center; gap: 10px; }
+.step b { width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-family: var(--font-display); font-size: 0.85em; }
+.step h2 { font-size: 1.15em; }
+.label { font-size: 0.74em; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; color: var(--accent); }
+.fine { color: var(--muted); font-size: 0.86em; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row .grow { flex: 1; }
+textarea { width: 100%; min-height: 150px; resize: vertical; font: inherit; color: var(--ink); background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 12px; }
+textarea:focus-visible { border-color: var(--accent); }
+.chip { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 999px; padding: 6px 12px; font-size: 0.85em; min-height: 36px; }
+.chip:hover { border-color: var(--accent); }
+
+/* hasil */
+.state { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 14px; border-radius: 12px; }
+.state .ico { width: 40px; height: 40px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; font-weight: 700; }
+.state h3 { font-size: 1.1em; color: inherit; }
+.state p { font-size: 0.92em; color: inherit; }
+.state.ok { background: var(--ok-bg); color: var(--ok); }
+.state.warn { background: var(--warn-bg); color: var(--warn); }
+.state.bad { background: var(--bad-bg); color: var(--bad); }
+.meter { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.meter i { height: 8px; border-radius: 4px; background: var(--line); }
+.meter.l1 i:nth-child(1) { background: var(--ok); }
+.meter.l2 i:nth-child(-n+2) { background: var(--warn); }
+.meter.l3 i { background: var(--bad); }
+.bubble { background: var(--bubble); border-radius: 4px 14px 14px 14px; padding: 12px 14px; max-width: 100%; display: grid; gap: 6px; }
+.bubble .fw { font-size: 0.78em; color: var(--muted); font-style: italic; }
+.bubble .msg { white-space: pre-wrap; overflow-wrap: anywhere; }
+mark { background: var(--hl); color: var(--ink); border-radius: 3px; padding: 0 2px; border-bottom: 2px solid var(--bad); }
+.finds { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.finds li { display: grid; gap: 2px; }
+.tag { display: inline-block; background: var(--bad-bg); color: var(--bad); border-radius: 6px; padding: 1px 8px; font-weight: 600; font-size: 0.85em; justify-self: start; }
+.tag.sig { background: var(--warn-bg); color: var(--warn); }
+.finds .why { color: var(--muted); font-size: 0.9em; }
+.finds .q { font-size: 0.9em; overflow-wrap: anywhere; }
+
+.links { display: grid; gap: 8px; }
+.links a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; min-height: 48px; }
+.links a:hover { border-color: var(--accent); }
+.links a span:last-child { color: var(--accent); font-weight: 600; }
+.checks { display: grid; gap: 4px; }
+.checks label { display: flex; gap: 10px; align-items: flex-start; padding: 8px 2px; }
+.checks input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+.verdict { padding: 14px; border-radius: 12px; font-weight: 600; }
+.verdict.stop { background: var(--bad-bg); color: var(--bad); }
+.verdict.wait { background: var(--warn-bg); color: var(--warn); }
+.verdict.go { background: var(--ok-bg); color: var(--ok); }
+.toast { min-height: 1.4em; color: var(--ok); font-weight: 600; font-size: 0.92em; }
+
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 640px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stat { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--bg); }
+.stat b { display: block; font-family: var(--font-display); font-size: 1.8em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: 0.84em; }
+.bars { display: grid; gap: 8px; }
+.bar { display: grid; grid-template-columns: 10em minmax(0, 1fr) 2em; gap: 10px; align-items: center; font-size: 0.9em; }
+@media (max-width: 480px) { .bar { grid-template-columns: 7.5em minmax(0, 1fr) 2em; } }
+.bar .track { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; }
+.bar .fill { height: 100%; background: var(--accent); }
+.bar output { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+dl { margin: 0; display: grid; gap: 12px; }
+dt { font-weight: 600; }
+dt .w { color: var(--accent); margin-left: 6px; font-variant-numeric: tabular-nums; }
+dd { margin: 2px 0 0; color: var(--muted); font-size: 0.92em; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<style>html{color-scheme:light}body{margin:0}</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Cek Dulu Sebelum Share</h1>
+      <p>Tempel pesan berantai yang kamu terima. Aplikasi menandai ciri hoaks dan penipuan, lalu memandu cek fakta sebelum kamu meneruskannya.</p>
+    </div>
+    <button class="btn" id="bigBtn" type="button" aria-pressed="false">Teks besar</button>
+  </header>
+
+  <section class="panel" aria-labelledby="h1s">
+    <div class="step"><b>1</b><h2 id="h1s">Tempel pesannya</h2></div>
+    <label for="msg" class="fine">Hapus nomor telepon, nama, dan kode OTP dulu dari pesan sebelum menempel.</label>
+    <textarea id="msg" placeholder="Tempel pesan dari grup atau chat di sini"></textarea>
+    <div class="row">
+      <span class="fine">Coba contoh:</span>
+      <button type="button" class="chip" data-ex="0">Kesehatan</button>
+      <button type="button" class="chip" data-ex="1">Hadiah</button>
+      <button type="button" class="chip" data-ex="2">Pengumuman</button>
+      <span class="grow"></span>
+      <button type="button" class="btn primary" id="check">Periksa pesan</button>
+    </div>
+  </section>
+
+  <div id="out" hidden>
+    <div class="wrap" style="gap:20px">
+      <section class="panel" aria-labelledby="h2s" aria-live="polite">
+        <div class="step"><b>2</b><h2 id="h2s">Ciri yang ditemukan</h2></div>
+        <div id="state"></div>
+        <div class="meter" id="meter" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="bubble"><span class="fw">Pesan yang kamu tempel, bagian mencurigakan ditandai</span><div class="msg" id="read"></div></div>
+        <ul class="finds" id="finds"></ul>
+        <p class="fine">Aplikasi hanya membaca pola tulisan. Ia tidak bisa memastikan isi pesan benar atau salah.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="h3s">
+        <div class="step"><b>3</b><h2 id="h3s">Cek fakta, tiga langkah</h2></div>
+        <p class="fine">Tautan di bawah membuka situs lain dan membawa kata kunci dari awal pesan sebagai pencarian.</p>
+        <div class="links" id="links"></div>
+        <div class="checks" id="checks">
+          <label><input type="checkbox" data-k="0"><span>Saya sudah mencari pesan ini di situs cek fakta.</span></label>
+          <label><input type="checkbox" data-k="1"><span>Saya sudah mencari beritanya di media yang jelas redaksinya.</span></label>
+          <label><input type="checkbox" data-k="2"><span>Saya tahu siapa penulis pertama pesan ini dan kapan ditulis.</span></label>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="h4s">
+        <div class="step"><b>4</b><h2 id="h4s">Putuskan</h2></div>
+        <div class="verdict" id="verdict" role="status"></div>
+        <div id="replyBox" hidden style="display:grid;gap:8px">
+          <label for="reply" class="fine">Balasan sopan untuk grup, bisa kamu sunting:</label>
+          <textarea id="reply" style="min-height:110px"></textarea>
+          <div class="row"><button type="button" class="btn" id="copy">Salin balasan</button></div>
+        </div>
+        <div class="row">
+          <button type="button" class="btn primary" id="hold">Saya tahan, tidak jadi share</button>
+          <button type="button" class="btn quiet" id="share">Saya tetap bagikan</button>
+        </div>
+        <p class="toast" id="toast" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel" aria-label="Hasil uji coba">
+    <div class="row">
+      <div><span class="label">Hasil uji coba di perangkat ini</span><h2 style="font-size:1.25em;margin-top:4px">Berapa pesan yang akhirnya ditahan?</h2></div>
+      <span class="grow"></span>
+      <button class="btn quiet" id="reset" type="button">Hapus data uji</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="sChecked">0</b><span>pesan diperiksa</span></div>
+      <div class="stat"><b id="sRisk">0</b><span>berciri banyak hoaks</span></div>
+      <div class="stat"><b id="sHold">0</b><span>ditahan, tidak dibagikan</span></div>
+      <div class="stat"><b id="sRate">–</b><span>keputusan yang berujung tahan</span></div>
+    </div>
+    <div class="bars" id="bars" aria-label="Ciri yang paling sering muncul"></div>
+    <p class="fine">Yang disimpan hanya hitungan di browser ini. Isi pesan tidak disimpan dan tidak dikirim ke server. Untuk laporan uji pengguna, catat angka dari tiap perangkat penguji.</p>
+  </section>
+
+  <section class="panel" aria-label="Batasan aplikasi">
+    <span class="label">Perlu diingat</span>
+    <p class="fine">Aplikasi ini hanya membaca pola tulisan. Pesan hoaks yang ditulis rapi dan tenang bisa lolos, sedangkan pesan benar yang bernada mendesak bisa tertandai. Karena itu hasil selalu disertai langkah cek fakta, dan keputusan akhir ada padamu.</p>
+  </section>
+</div>
+
+<script>
+var HoaxCore = (function () {
+  "use strict";
+  function S(x) { return x.replace(/ /g, "\\s+"); }
+  var CATS = [
+    { id: "sebar", label: "Memaksa disebarkan", w: 2, why: "Pesan yang jujur jarang memaksa kamu meneruskannya ke banyak orang.",
+      p: ["sebarkan", "disebarkan", "disebarluaskan", "viralkan", "bagikan ke", "share ke", "broadcast", "forwardkan", "kirim(?:kan)? ke \\d+ (?:grup|teman|orang)", "sebelum (?:dihapus|diblokir)"] },
+    { id: "panik", label: "Memancing panik", w: 1, why: "Nada darurat dipakai agar orang meneruskan sebelum sempat berpikir.",
+      p: ["awas", "waspada", "darurat", "bahaya", "urgent", "segera", "heboh", "gempar", "sebelum terlambat", "jangan sampai"] },
+    { id: "sumber", label: "Sumber tidak jelas", w: 2, why: "Tidak ada nama orang, lembaga, atau tautan yang bisa ditelusuri.",
+      p: ["katanya", "konon", "kabarnya", "dari teman", "menurut dokter", "kata dokter", "dokter rs", "pakar mengatakan", "orang dalam", "sumber terpercaya", "info dari grup", "copas", "diterima dari"] },
+    { id: "ajaib", label: "Klaim terlalu ajaib", w: 2, why: "Klaim kesehatan atau rahasia besar tanpa bukti sering menjadi ciri hoaks.",
+      p: ["sembuh total", "sembuhkan", "dijamin", "100 ?%", "terbukti ampuh", "mujarab", "ajaib", "rahasia", "disembunyikan", "ditutup-tutupi", "ditutupi", "obat segala penyakit"] },
+    { id: "hadiah", label: "Pola penipuan", w: 3, why: "Hadiah, undian, atau permintaan klik, transfer, dan kode OTP adalah pola penipuan umum.",
+      p: ["selamat anda menang", "anda menang", "hadiah", "undian", "gratis", "klik link", "klik tautan", "transfer", "bansos", "kuota gratis", "verifikasi akun", "kode otp", "otp", "[\\w.-]*\\.apk", "unduh aplikasi", "pulsa"] },
+    { id: "emosi", label: "Memancing emosi", w: 1, why: "Ajakan membenci atau menyalahkan kelompok dipakai agar pesan menyebar cepat.",
+      p: ["jangan mau dibodohi", "buka mata", "sadarlah", "bangunlah", "antek", "adu domba"] },
+    { id: "tautan", label: "Tautan mencurigakan", w: 2, why: "Tautan pendek menyembunyikan tujuan aslinya, dan ujung .xyz atau .top sering dipakai penipu.", p: [] }
+  ];
+  CATS.forEach(function (c) {
+    c.re = c.p.length ? new RegExp("(?<![\\p{L}\\p{N}])(?:" + c.p.map(S).join("|") + ")(?![\\p{L}\\p{N}])", "giu") : null;
+  });
+  var URLRE = /(?:https?:\/\/[^\s]+|\b(?:bit\.ly|tinyurl\.com|s\.id|shorturl\.at|t\.co|cutt\.ly|is\.gd)\/[^\s]+)/gi;
+  var SHORT = /(?:bit\.ly|tinyurl\.com|s\.id|shorturl\.at|t\.co|cutt\.ly|is\.gd)\//i;
+  var ODD = /^(?:https?:\/\/)?[^\/\s]+\.(?:xyz|top|click|icu|site|online)(?:[\/:?#]|$)/i;
+  var DATE = /\b(?:\d{1,2}\s+(?:januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)|\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}|senin|selasa|rabu|kamis|jumat|jum'at|sabtu|minggu)\b/i;
+  var SRC = /(?:sumber\s*:|dilansir|reporter|situs resmi|akun resmi|https?:\/\/)/i;
+
+  function analyze(text) {
+    var all = [], n = 0, tmp;
+    CATS.forEach(function (c) {
+      if (!c.re) return;
+      c.re.lastIndex = 0;
+      while ((tmp = c.re.exec(text))) { all.push({ s: tmp.index, e: tmp.index + tmp[0].length, c: c.id }); if (tmp[0].length === 0) c.re.lastIndex++; }
+    });
+    URLRE.lastIndex = 0;
+    while ((tmp = URLRE.exec(text))) {
+      if (SHORT.test(tmp[0]) || ODD.test(tmp[0])) all.push({ s: tmp.index, e: tmp.index + tmp[0].length, c: "tautan" });
+    }
+    all.sort(function (a, b) { return a.s - b.s || (b.e - b.s) - (a.e - a.s); });
+    var ms = [], end = -1;
+    all.forEach(function (m) { if (m.s >= end) { ms.push(m); end = m.e; } });
+    var counts = {}, phrases = {};
+    ms.forEach(function (m) {
+      counts[m.c] = (counts[m.c] || 0) + 1;
+      (phrases[m.c] = phrases[m.c] || []);
+      var t = text.slice(m.s, m.e); if (phrases[m.c].indexOf(t.toLowerCase()) < 0) phrases[m.c].push(t.toLowerCase());
+    });
+    var score = 0;
+    CATS.forEach(function (c) { if (counts[c.id]) score += c.w + (counts[c.id] >= 3 ? 1 : 0); });
+    var sig = [], letters = text.replace(/[^\p{L}]/gu, ""), upper = text.replace(/[^\p{Lu}]/gu, "");
+    if (letters.length >= 20 && upper.length / letters.length > 0.35) sig.push({ t: "Banyak huruf kapital", why: "Tulisan berteriak dipakai untuk menekan pembaca." });
+    if ((text.match(/!/g) || []).length >= 3) sig.push({ t: "Tanda seru berlebihan", why: "Tanda seru bertubi-tubi menambah kesan mendesak." });
+    var long = text.trim().length >= 60;
+    if (long && !DATE.test(text)) sig.push({ t: "Tidak ada tanggal atau hari kejadian", why: "Pesan tanpa waktu sulit dicek dan bisa beredar bertahun-tahun." });
+    if (long && !SRC.test(text)) sig.push({ t: "Tidak menyebut sumber", why: "Tidak ada nama media, lembaga, atau tautan yang bisa ditelusuri." });
+    score += sig.length;
+    var level = score >= 6 ? 2 : score >= 3 ? 1 : 0;
+    return { matches: ms, counts: counts, phrases: phrases, signals: sig, score: score, level: level, cats: CATS };
+  }
+  return { analyze: analyze, CATS: CATS };
+})();
+
+(function () {
+  "use strict";
+  var H = HoaxCore;
+  var EX = [
+    "AWAS!!! Dokter RS besar memberi tahu: minum air rebusan daun ajaib tiap pagi sembuh total dari diabetes 100%. Ini rahasia yang disembunyikan perusahaan obat. SEBARKAN ke 10 grup sebelum dihapus!!!",
+    "SELAMAT! Nomor Anda menang undian hadiah Rp50 juta. Klik link bit.ly/hadiah-resmi lalu unduh file bantuan.apk dan masukkan kode OTP untuk verifikasi akun. Berlaku hari ini saja!",
+    "Pengumuman: Pendaftaran lomba desain poster dibuka 1 sampai 15 Desember 2026. Informasi lengkap ada di situs resmi fakultas. Sumber: akun resmi himpunan mahasiswa."
+  ];
+  var STARTERS = {};
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var KEY = "cekdulu.v1";
+  function blank() { return { checked: 0, risk: 0, hold: 0, share: 0, cats: {} }; }
+  var stats; try { stats = JSON.parse(localStorage.getItem(KEY)); } catch (e) { stats = null; }
+  if (!stats || typeof stats.checked !== "number") stats = blank();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(stats)); } catch (e) {} }
+  function renderStats() {
+    $("sChecked").textContent = stats.checked; $("sRisk").textContent = stats.risk; $("sHold").textContent = stats.hold;
+    var d = stats.hold + stats.share; $("sRate").textContent = d ? Math.round(stats.hold / d * 100) + "%" : "–";
+    var max = 1; H.CATS.forEach(function (c) { max = Math.max(max, stats.cats[c.id] || 0); });
+    $("bars").innerHTML = H.CATS.map(function (c) {
+      var n = stats.cats[c.id] || 0;
+      return '<div class="bar"><span>' + c.label + '</span><div class="track"><div class="fill" style="width:' + (n / max * 100) + '%"></div></div><output>' + n + "</output></div>";
+    }).join("");
+  }
+
+  var cur = null, decided = false;
+  var STATE = [
+    ["ok", "✓", "Belum ada ciri mencolok", "Ini bukan tanda pesannya benar. Tetap cek sumbernya sebelum membagikan."],
+    ["warn", "!", "Ada ciri yang mencurigakan", "Jangan dibagikan dulu. Selesaikan cek fakta di langkah 3."],
+    ["bad", "✕", "Banyak ciri hoaks atau penipuan", "Tahan dulu. Jangan klik tautan, unduh file, atau meneruskan pesan ini."]
+  ];
+  function query(text) {
+    var t = text.replace(/https?:\/\/\S+/g, " ").replace(/[^\p{L}\p{N}\s]/gu, " ").trim().split(/\s+/).slice(0, 10).join(" ");
+    return encodeURIComponent(t);
+  }
+  function run() {
+    var text = $("msg").value.trim();
+    if (!text) { $("msg").focus(); return; }
+    var r = H.analyze(text); cur = { r: r, text: text }; decided = false;
+    stats.checked++; if (r.level === 2) stats.risk++;
+    Object.keys(r.counts).forEach(function (k) { stats.cats[k] = (stats.cats[k] || 0) + 1; });
+    save(); renderStats();
+    var s = STATE[r.level];
+    $("state").innerHTML = '<div class="state ' + s[0] + '"><div class="ico" aria-hidden="true">' + s[1] + "</div><div><h3>" + s[2] + "</h3><p>" + s[3] + "</p></div></div>";
+    $("meter").className = "meter l" + (r.level + 1);
+    var html = "", p = 0;
+    r.matches.forEach(function (m) {
+      var c = H.CATS.filter(function (x) { return x.id === m.c; })[0];
+      html += esc(text.slice(p, m.s)) + '<mark title="' + c.label + '">' + esc(text.slice(m.s, m.e)) + "</mark>"; p = m.e;
+    });
+    $("read").innerHTML = html + esc(text.slice(p));
+    var items = H.CATS.filter(function (c) { return r.counts[c.id]; }).map(function (c) {
+      return '<li><span class="tag">' + c.label + '</span><span class="q">“' + r.phrases[c.id].slice(0, 4).map(esc).join("”, “") + '”</span><span class="why">' + c.why + "</span></li>";
+    }).concat(r.signals.map(function (g) {
+      return '<li><span class="tag sig">' + g.t + '</span><span class="why">' + g.why + "</span></li>";
+    }));
+    $("finds").innerHTML = items.length ? items.join("") : '<li><span class="why">Tidak ada pola mencurigakan yang terdeteksi.</span></li>';
+    var q = query(text);
+    $("links").innerHTML =
+      '<a href="https://turnbackhoax.id/?s=' + q + '" target="_blank" rel="noopener"><span>Cari di TurnBackHoax (Mafindo)</span><span>Buka</span></a>' +
+      '<a href="https://www.google.com/search?q=' + q + '+cek+fakta" target="_blank" rel="noopener"><span>Cari dengan kata kunci “cek fakta”</span><span>Buka</span></a>' +
+      '<a href="https://www.google.com/search?q=' + q + '&tbm=nws" target="_blank" rel="noopener"><span>Cari di berita media</span><span>Buka</span></a>' +
+      '<a href="https://cekfakta.com" target="_blank" rel="noopener"><span>Situs cekfakta.com</span><span>Buka</span></a>';
+    Array.prototype.forEach.call(document.querySelectorAll("#checks input"), function (i) { i.checked = false; });
+    var labels = H.CATS.filter(function (c) { return r.counts[c.id]; }).slice(0, 3).map(function (c) { return c.label.toLowerCase(); });
+    $("replyBox").hidden = r.level === 0;
+    $("reply").value = "Terima kasih infonya. Sebelum kita sebarkan, pesan ini punya ciri yang perlu dicek" + (labels.length ? " (" + labels.join(", ") + ")" : "") +
+      ". Yuk kita cek dulu di turnbackhoax.id atau cekfakta.com sebelum diteruskan.";
+    $("hold").disabled = false; $("share").disabled = false; $("toast").textContent = "";
+    verdict(); $("out").hidden = false;
+    $("out").scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }
+  function verdict() {
+    if (!cur) return;
+    var n = document.querySelectorAll("#checks input:checked").length, v = $("verdict");
+    if (cur.r.level === 2) { v.className = "verdict stop"; v.textContent = "Saran: jangan dibagikan. Pesan ini berciri kuat hoaks atau penipuan."; }
+    else if (n < 3) { v.className = "verdict wait"; v.textContent = "Saran: tahan dulu. Selesaikan tiga langkah cek fakta (" + n + " dari 3 selesai)."; }
+    else { v.className = "verdict go"; v.textContent = "Kamu sudah mengecek. Kalau hasilnya konsisten, sertakan sumbernya saat membagikan."; }
+  }
+  function decide(hold) {
+    if (!cur || decided) return;
+    decided = true; if (hold) stats.hold++; else stats.share++;
+    save(); renderStats(); $("hold").disabled = true; $("share").disabled = true;
+    $("toast").textContent = hold ? "Dicatat: pesan ditahan. Terima kasih sudah cek dulu." : "Dicatat: pesan tetap dibagikan.";
+  }
+  $("check").addEventListener("click", run);
+  $("checks").addEventListener("change", verdict);
+  $("hold").addEventListener("click", function () { decide(true); });
+  $("share").addEventListener("click", function () { decide(false); });
+  $("copy").addEventListener("click", function () {
+    var t = $("reply"), done = function () { $("toast").textContent = "Balasan disalin."; };
+    t.select();
+    try { navigator.clipboard.writeText(t.value).then(done, function () { $("toast").textContent = "Teks sudah dipilih, salin dengan tahan lalu pilih Salin."; }); }
+    catch (e) { $("toast").textContent = "Teks sudah dipilih, salin dengan tahan lalu pilih Salin."; }
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-ex]"); if (!b) return;
+    $("msg").value = EX[+b.dataset.ex]; $("msg").focus();
+  });
+  $("reset").addEventListener("click", function () { stats = blank(); save(); renderStats(); });
+  $("bigBtn").addEventListener("click", function () {
+    var on = document.body.classList.toggle("big"); this.setAttribute("aria-pressed", on);
+    try { localStorage.setItem("cekdulu.big", on ? "1" : "0"); } catch (e) {}
+  });
+  try { if (localStorage.getItem("cekdulu.big") === "1") { document.body.classList.add("big"); $("bigBtn").setAttribute("aria-pressed", "true"); } } catch (e) {}
+  renderStats();
+  $("msg").value = EX[0];
+  run_initial();
+  function run_initial() {
+    // buka dalam keadaan terisi contoh, tanpa menghitung ke statistik
+    var snap = JSON.stringify(stats); run(); stats = JSON.parse(snap); save(); renderStats();
+    window.scrollTo(0, 0);
+  }
+})();
+</script>
+
+</body>
+</html>
